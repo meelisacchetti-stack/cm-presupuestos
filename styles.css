@@ -191,6 +191,15 @@ button { font-family: inherit; }
 .qty button:active { background: var(--sec); }
 .qty .q { min-width: 52px; text-align: center; font-weight: 800; font-size: 12.5px; color: #54494c; }
 .qty .q small { display: block; font-weight: 600; color: var(--muted); font-size: 10px; }
+/* toques rápidos sin zoom accidental (el pinch sigue habilitado) */
+button, .opt, .seg, .qty, .qin, .sheet-done, .card, .bar, .zona-row { touch-action: manipulation; }
+/* número directo de uñas: 16px evita el zoom automático del iPhone al enfocar */
+.qin {
+  width: 38px; border: none; background: transparent; text-align: center;
+  font-weight: 800; font-size: 16px; color: #54494c; padding: 0; line-height: 1.15;
+  -moz-appearance: textfield; appearance: textfield;
+}
+.qin::-webkit-outer-spin-button, .qin::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
 /* ---------- Modales ---------- */
 .modal {

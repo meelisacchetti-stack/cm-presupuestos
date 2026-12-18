@@ -1,5 +1,5 @@
 /* CM Presupuestos — Service Worker (app shell offline) */
-const CACHE = 'cm-presupuestos-v8';
+const CACHE = 'cm-presupuestos-v11';
 const SHELL = [
   './',
   'index.html',
@@ -9,7 +9,8 @@ const SHELL = [
   'manifest.webmanifest',
   'icon.svg',
   'icon-192.png',
-  'icon-512.png'
+  'icon-512.png',
+  'apple-touch-icon.png'
 ];
 
 self.addEventListener('install', (e) => {

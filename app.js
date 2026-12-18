@@ -61,6 +61,7 @@ const state = {
   tecnica: { MANOS: null, PIES: null },
   retiro: null,
   retiroQty: 10,
+  retiroGrupo: 'SERVICE',
   extras: { MANOS: { DISENO: {}, DECORACION: {}, RECONSTRUCCION: {} }, PIES: { DISENO: {}, DECORACION: {}, RECONSTRUCCION: {} } },
   extrasZona: 'MANOS',
   pago: 'efectivo',
@@ -151,6 +152,7 @@ function sanitizeState() {
     CATS_EXTRA.forEach(c => { if (!state.extras[z][c] || typeof state.extras[z][c] !== 'object') state.extras[z][c] = {}; });
   });
   if (state.extrasZona !== 'MANOS' && state.extrasZona !== 'PIES') state.extrasZona = 'MANOS';
+  if (state.retiroGrupo !== 'SERVICE' && state.retiroGrupo !== 'NEWSET') state.retiroGrupo = 'SERVICE';
   CATS_EXTRA.forEach(c => ['MANOS', 'PIES'].forEach(z => {
     Object.keys(state.extras[z][c]).forEach(k => { if (!keys.has(k)) delete state.extras[z][c][k]; });
   }));
@@ -496,25 +498,44 @@ function ctrlInnerRetiro() {
     </div>`;
 }
 
-function abrirRetiro() {
+function retiroBodyHTML() {
   const zona = state.tab;
   const pasa = (it) => it.activo && (it.srv === 'TODOS' || it.srv === zona);
   const service = (catalog.byCat.RETIRO_SERVICE || []).filter(pasa);
   const newset = (catalog.byCat.RETIRO_NEWSET || []).filter(pasa);
   const sufUnidad = (it) => it.unidad === 'uña' ? ' /uña' : '';
+  const grupo = state.retiroGrupo === 'NEWSET' ? 'NEWSET' : 'SERVICE';
+  const lista = grupo === 'NEWSET' ? newset : service;
   let html = `<div class="opt ${!state.retiro ? 'on' : ''}" data-key="">
       <span class="check">${!state.retiro ? '✓' : ''}</span><span class="pname"><b>Sin retiro</b></span>
     </div>`;
-  if (service.length) {
-    html += `<div class="group-head">RETIRAR PRODUCTO</div>` + opcionesHTML(service, it => it.key === state.retiro, '', sufUnidad);
-  }
-  if (newset.length) html += `<div class="group-head">RETIRAR + NUEVO SET</div>` + opcionesHTML(newset, it => it.key === state.retiro, '', sufUnidad);
+  html += `<div class="zona-row">
+    <span class="seg ${grupo === 'SERVICE' ? 'on' : ''}" data-grupo="SERVICE">SERVICE (${service.length})</span>
+    <span class="seg ${grupo === 'NEWSET' ? 'on' : ''}" data-grupo="NEWSET">NEW SET (${newset.length})</span>
+  </div>`;
+  html += opcionesHTML(lista, it => it.key === state.retiro, '', sufUnidad);
   html += `<div id="retiroCtrlWrap">${ctrlInnerRetiro()}</div>`;
   html += `<button class="sheet-done" data-cerrar>✔ Listo</button>`;
+  return html;
+}
 
-  openSheet('Retiro', html, (body) => {
+function abrirRetiro() {
+  // si hay un retiro elegido, el filtro arranca en su grupo (que se vea la selección)
+  const sel = state.retiro ? itemPorKey(state.retiro) : null;
+  if (sel && sel.cat === 'RETIRO_NEWSET') state.retiroGrupo = 'NEWSET';
+  else if (sel && sel.cat === 'RETIRO_SERVICE') state.retiroGrupo = 'SERVICE';
+
+  openSheet('Retiro', retiroBodyHTML(), (body) => {
     body.onclick = (e) => {
       if (e.target.closest('[data-cerrar]')) { closeSheet(); return; }
+
+      const gb = e.target.closest('[data-grupo]');
+      if (gb) {
+        state.retiroGrupo = gb.dataset.grupo === 'NEWSET' ? 'NEWSET' : 'SERVICE';
+        saveState();
+        body.innerHTML = retiroBodyHTML();
+        return;
+      }
 
       const fb = e.target.closest('[data-full]');
       if (fb) {
@@ -556,13 +577,14 @@ function abrirRetiro() {
 function extrasRowsHTML(cat) {
   const selMap = extrasDe(cat, zonaExtras());
   const lista = itemsDe(cat);
+  const maxU = Math.max(1, num(catalog.config.MAX_UNAS) || 10);
   return lista.map(it => {
     const qty = selMap[it.key] || 0;
     const on = qty > 0;
     const qtyCtl = it.unidad === 'uña' && on
       ? `<span class="qty" data-q="${encodeURIComponent(it.key)}">
            <button data-d="-1" aria-label="menos">−</button>
-           <span class="q">${qty}<small>uñas · ${fmt(it.precio * qty)}</small></span>
+           <span class="q"><input class="qin" type="text" inputmode="numeric" pattern="[0-9]*" value="${qty}" aria-label="uñas"><small>uñas · ${fmt(it.precio * qty)}</small></span>
            <button data-d="1" aria-label="más">+</button>
          </span>`
       : (on && it.unidad !== 'uña' ? `<span class="pprice">${fmt(it.precio)}</span>` : '');
@@ -631,8 +653,26 @@ function abrirExtras(secId) {
       const sm = extrasDe(cat, zonaExtras());
       const cur = sm[k] || 0;
       if (cur > 0) delete sm[k];
-      else sm[k] = (itemPorKey(k) || {}).unidad === 'uña' ? (num(catalog.config.MAX_UNAS) || 10) : 1;
+      else if ((itemPorKey(k) || {}).unidad === 'uña') sm[k] = cat === 'DECORACION' ? 1 : (num(catalog.config.MAX_UNAS) || 10);
+      else sm[k] = 1;
       renderAll(); refreshExtrasSheet(sheetBody, cat);
+    };
+
+    // número directo: tocás la cifra, tipeás las uñas (0 = saca el ítem)
+    sheetBody.onchange = (e) => {
+      const inp = e.target.closest('.qin'); if (!inp) return;
+      const wrap = inp.closest('.qty'); if (!wrap) return;
+      const maxU = Math.max(1, num(catalog.config.MAX_UNAS) || 10);
+      let v = parseInt(String(inp.value).replace(/\D/g, ''), 10);
+      if (isNaN(v)) v = 1;
+      v = Math.min(Math.max(0, v), maxU);
+      const k = decodeURIComponent(wrap.dataset.q);
+      const sm = extrasDe(cat, zonaExtras());
+      if (v <= 0) delete sm[k]; else sm[k] = v;
+      renderAll(); refreshExtrasSheet(sheetBody, cat);
+    };
+    sheetBody.onfocusin = (e) => {
+      if (e.target.classList && e.target.classList.contains('qin')) { try { e.target.select(); } catch (err) {} }
     };
   });
 }
