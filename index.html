@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#A50104">
+  <meta name="description" content="Calculadora de presupuestos de manicuría y pedicuría — CM Centro de Estética">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CM Presupuestos">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+  <title>CM Centro de Estética · Presupuestos</title>
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <div>
+        <h1 id="nombreEstetica">CM Centro de Estética</h1>
+        <p class="sub">💅 Calculadora de Presupuestos</p>
+      </div>
+      <div class="header-actions">
+        <button id="btnAjustes" title="Ajustes" aria-label="Ajustes">⚙️</button>
+      </div>
+    </header>
+
+    <div id="banner" class="banner hidden"></div>
+
+    <nav class="tabs" id="tabs" aria-label="Zona">
+      <button class="tab active" data-tab="MANOS">MANOS</button>
+      <button class="tab" data-tab="PIES">PIES</button>
+      <button class="tab" data-tab="COMBO">COMBO</button>
+    </nav>
+
+    <main id="secciones"></main>
+
+    <section id="pagoWrap">
+      <div class="sec-title">FORMA DE PAGO</div>
+      <div class="pago" id="pago">
+        <button data-pago="efectivo" class="active">EFECTIVO</button>
+        <button data-pago="transferencia">TRANSFERENCIA</button>
+        <button data-pago="tarjeta">TARJETA</button>
+      </div>
+    </section>
+
+    <button class="fab" id="btnFoto" title="Presupuesto desde foto" aria-label="Presupuesto desde foto">📷</button>
+
+    <footer class="bottom">
+      <section class="panel hidden" id="panel">
+        <div id="lineasDesglose"></div>
+        <div class="acciones">
+          <button id="btnRefrescar" class="nuevo" title="Actualizar precios">⟳ Actualizar</button>
+        </div>
+      </section>
+      <div class="acciones-fijas">
+        <button id="btnCopiar" class="principal" title="Copiar presupuesto">📋 Copiar</button>
+        <button id="btnNuevo" title="Nuevo presupuesto">🔄 Nuevo presupuesto</button>
+      </div>
+      <div class="bar" id="bar">
+        <span class="count"><span id="itemsCount">0 items</span><span class="chev">▲</span></span>
+        <span class="total" id="totalGrande">$0</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Bottom sheet genérico -->
+  <div class="overlay hidden" id="overlay"></div>
+  <div class="sheet hidden" id="sheet" role="dialog" aria-modal="true">
+    <div class="handle"></div>
+    <h2 id="sheetTitle"></h2>
+    <div class="sheet-body" id="sheetBody"></div>
+    <div class="sheet-foot hidden" id="sheetFoot"><button id="sheetDone" class="sheet-done">✔ Listo</button></div>
+  </div>
+
+  <!-- Modal Ajustes -->
+  <div class="modal hidden" id="modalAjustes">
+    <div class="box">
+      <h3>⚙️ Ajustes</h3>
+        <p class="hint">Precios: se leen de tu hoja <b>precios_app</b>. La clave de IA se guarda solo en este celular: si la dejás vacía, el botón de cámara 📷 queda oculto en este aparato.</p>
+      <div class="field">
+        <label>CLAVE DE API DE IA (Google Gemini)</label>
+        <input type="password" id="iaKey" placeholder="AIza..." autocomplete="off">
+      </div>
+      <div class="field">
+        <label>MODELO DE IA</label>
+        <input type="text" id="iaModel" placeholder="gemini-4-hydrogen">
+      </div>
+      <p class="hint" id="ajustesEstado"></p>
+      <div class="row">
+        <button class="ghost" id="btnCerrarAjustes">Cancelar</button>
+        <button class="primary" id="btnGuardarAjustes">Guardar</button>
+      </div>
+      <div class="row">
+        <button class="ghost" id="btnBorrarCache" style="flex:1">🗑️ Borrar precios guardados</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Foto / IA -->
+  <div class="modal hidden" id="modalFoto">
+    <div class="box">
+      <h3>📷 Presupuesto desde foto</h3>
+      <p class="hint">La IA reconoce los diseños de tu lista en la foto y arma el presupuesto para que solo ajustes.</p>
+      <img id="fotoPreview" class="foto-preview hidden" alt="Foto de referencia">
+      <div id="fotoEstado" class="ia-status hidden"><div class="spin"></div>Analizando la foto…<br><small>puede tardar hasta 2 minutos ⏳</small></div>
+      <div id="fotoError" class="hint hidden" style="color:#A50104"></div>
+      <div id="fotoResultados" class="chips hidden"></div>
+      <p id="fotoNoEncontrado" class="no-encontrado hidden"></p>
+      <div class="row" id="fotoAcciones">
+        <button class="ghost" id="btnCerrarFoto">Cancelar</button>
+        <button class="primary hidden" id="btnAgregarFoto">Agregar</button>
+      </div>
+    </div>
+  </div>
+
+  <input type="file" id="fileFoto" accept="image/*" capture="environment" hidden>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

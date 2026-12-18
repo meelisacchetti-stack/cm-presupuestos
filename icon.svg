@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect width="128" height="128" rx="28" fill="#A50104"/>
+  <rect x="6" y="6" width="116" height="116" rx="24" fill="none" stroke="#F8DCEA" stroke-width="3" opacity=".65"/>
+  <text x="64" y="58" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="38" font-weight="800" fill="#FFFFFF">CM</text>
+  <text x="64" y="84" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700" fill="#F8DCEA" letter-spacing="1">PRESUPUESTOS</text>
+  <path d="M40 96 q24 14 48 0" stroke="#F8DCEA" stroke-width="4" fill="none" stroke-linecap="round"/>
+</svg>
